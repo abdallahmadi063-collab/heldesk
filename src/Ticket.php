@@ -2,11 +2,11 @@
 
 class Ticket
 {
-    public int $id;
-    public string $title;
-    public string $description;
-    public string $priority;
-    public string $status;
+    private int $id;
+    private string $title;
+    private string $description;
+    private string $priority;
+    private string $status;
 
     public function __construct(
         int $id,
@@ -39,6 +39,11 @@ class Ticket
 
     public function changePriority(string $priority) : void
     {
+        if (
+        $priority === "Basse" ||
+        $priority === "Moyenne" ||
+        $priority === "Haute"
+       )
        $this->priority = $priority;
     }
 
@@ -46,4 +51,25 @@ class Ticket
     {
         $this->status = "Fermé";
     }
+
+    public function getId(): int
+    {
+       return $this->id;
+    }
+      
+    public function getTitle(): string
+    {
+       return $this->title;
+    }
+   
+    public function getPriority(): string
+    {
+       return $this->priority;
+    }
+
+    public function getStatus(): string
+    {
+       return $this->status;
+    }
+
 }
