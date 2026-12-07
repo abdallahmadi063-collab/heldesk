@@ -24,11 +24,11 @@ class Ticket
 
     public function display() : void
     {
-       echo "ID : " . $this->id . "<br>";
-       echo "Titre : " . $this->title . "<br>";
-       echo "Description : " . $this->description . "<br>";
-       echo "Priorité : " . $this->priority . "<br>";
-       echo "Statut : " . $this->status . "<br>";
+       echo "ID : " . $this->id . PHP_EOL;
+       echo "Titre : " . $this->title . PHP_EOL;
+       echo "Description : " . $this->description . PHP_EOL;
+       echo "Priorité : " . $this->priority . PHP_EOL;
+       echo "Statut : " . $this->status . PHP_EOL;
 
     }
 

@@ -1,22 +1,21 @@
-<?php 
+<?php
+
 require_once __DIR__ . '/../src/Ticket.php';
 
-$ticket1 = new Ticket(
+$ticket = new Ticket(
     1,
-    'Ordinateur ne démarre plus',
-    'Le PC reste bloqué au démarrage',
-    'Haute',
-    'Ouvert'
+    "Problème imprimante",
+    "L'imprimante ne répond plus",
+    "Moyenne",
+    "Ouvert"
 );
 
-$ticket2 = new Ticket(
-    2,
-    'Impossible d\'accéder à la messagerie',
-    'Erreur de connexion Outlook',
-    'Moyenne',
-    'En cours'
-);
+                        // PHP_EOL c'est comme <br> en html (un espace) mais j'ai mis ca parce que <br> s'affiche litteralement <br> dans le terminal
+                        
+$ticket->display();
+echo PHP_EOL;
 
-echo $ticket1->title ."   
-";
-echo $ticket2->title;
+$ticket->changeTitle("Imprimante hors service");
+$ticket->changePriority("Haute");
+$ticket->close();
+$ticket->display();
