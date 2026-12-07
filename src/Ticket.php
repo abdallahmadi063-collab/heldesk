@@ -34,22 +34,51 @@ class Ticket
 
     public function changeTitle(string $newTitle) : void
     {
+        if (trim($newTitle) ==='') {
+            throw new InvalidArgumentException(
+                'Titre invalide'
+            );
+        }
         $this->title = $newTitle;    
     }
 
     public function changePriority(string $priority) : void
     {
-        if (
-        $priority === "Basse" ||
-        $priority === "Moyenne" ||
-        $priority === "Haute"
-       )
+       $allowedPriorities = [
+           'Basse',
+           'Normale',
+           'Haute',
+           'Critique'
+        ];
+        if (!in_array($priority, $allowedPriorities, true)) {
+            throw new InvalidArgumentException(
+                'Priorité invalide.'
+            );
+        }
+        
        $this->priority = $priority;
+    }
+
+    public function changeStatus(string $status): void
+    {
+    $allowedStatus = [
+        'Ouvert',
+        'En_cours',
+        'Ferme'
+    ];
+
+    if (!in_array($status, $allowedStatus, true)) {
+        throw new InvalidArgumentException(
+            'Statut invalide.'
+        );
+    }
+
+    $this->status = $status;
     }
 
     public function close() : void
     {
-        $this->status = "Fermé";
+        $this->status = "ferme";
     }
 
     public function getId(): int
