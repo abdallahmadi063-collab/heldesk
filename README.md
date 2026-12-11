@@ -24,8 +24,6 @@ Cette version met en place la persistance en base de données relationnelle (MyS
 - Contrôle des droits d'accès sur les tickets (connexion obligatoire, existence du ticket, propriétaire ou rôle autorisé)
 ```[cite: 1, 2, 3, 4]
 
-On passe à la **Partie 3/7 : les prérequis techniques** dès que tu me dis c'est bon.
-
 ## Prérequis techniques
 
 - PHP 8.x avec extensions `pdo`, `pdo_mysql`, `session` et `mbstring`
