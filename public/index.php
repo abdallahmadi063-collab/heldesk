@@ -1,78 +1,87 @@
 <?php
 
-require_once __DIR__ . '/../src/Entities/Ticket.php';
-require_once __DIR__ . '/../src/Repositories/TicketRepositoryInterface.php';
-require_once __DIR__ . '/../src/Repositories/InMemoryTicketRepository.php';
-require_once __DIR__ . '/../src/Services/TicketService.php';
-require_once __DIR__ . '/../src/Controllers/TicketController.php';
+declare(strict_types=1);
 
-use App\Entities\Ticket;
-use App\Repositories\InMemoryTicketRepository;
+use App\Database\Database;
+use App\Repositories\TicketRepository;
 use App\Services\TicketService;
-use App\Controllers\TicketController;
 
-$repository = new InMemoryTicketRepository();
-
-$service = new TicketService($repository);
-
-$controller = new TicketController($service);
-
-echo "=== Création des tickets ===" . PHP_EOL;
-
-$ticket1 = new Ticket(
-    1,
-    "Écran noir au démarrage",
-    "Ouvert"
-);
-
-$ticket2 = new Ticket(
-    2,
-    "Problème de messagerie",
-    "Ouvert"
-);
-
-$controller->create($ticket1);
-$controller->create($ticket2);
-
-echo PHP_EOL . "=== Liste des tickets ===" . PHP_EOL;
-
-foreach ($controller->index() as $ticket) {
-    echo $ticket->getId()
-        . " - "
-        . $ticket->getTitle()
-        . " - "
-        . $ticket->getStatus()
-        . PHP_EOL;
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
 }
 
-echo PHP_EOL . "=== Détail ticket 1 ===" . PHP_EOL;
-
-$ticket = $controller->show(1);
-
-echo $ticket->getTitle()
-    . " - "
-    . $ticket->getStatus()
-    . PHP_EOL;
-
-echo PHP_EOL . "=== Fermeture ticket 1 ===" . PHP_EOL;
-
-$controller->close(1);
-
-echo PHP_EOL . "=== Liste après fermeture ===" . PHP_EOL;
-
-foreach ($controller->index() as $ticket) {
-    echo $ticket->getId()
-        . " - "
-        . $ticket->getTitle()
-        . " - "
-        . $ticket->getStatus()
-        . PHP_EOL;
+// Protection de la page privée : redirection si non connecté
+if (!isset($_SESSION['user'])) {
+    header('Location: /login.php');
+    exit;
 }
 
-echo PHP_EOL . "=== Tentative de fermeture une deuxième fois ===" . PHP_EOL;
+require_once __DIR__ . '/../app/Database/Database.php';
+require_once __DIR__ . '/../app/Entities/Ticket.php';
+require_once __DIR__ . '/../app/Repositories/TicketRepository.php';
+require_once __DIR__ . '/../app/Services/TicketService.php';
 
-try {
-    $controller->close(1);
-} catch (Exception $e) {
-    echo $e->getMessage() . PHP_EOL;
+// Chargement des variables d'environnement depuis .env
+$envPath = __DIR__ . '/../.env';
+if (is_file($envPath)) {
+    foreach (file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+            continue;
+        }
+        [$key, $value] = explode('=', $line, 2);
+        putenv(trim($key) . '=' . trim($value, " \t\n\r\0\x0B\"'"));
+    }
 }
+
+$pdo = Database::getConnection();
+$ticketService = new TicketService(new TicketRepository(), $pdo);
+$tickets = $ticketService->getAllTickets();
+$currentUser = $_SESSION['user'];
+?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accueil — Helpdesk</title>
+</head>
+<body>
+    <h1>Helpdesk — Tickets</h1>
+
+    <p>
+        Connecté en tant que :
+        <strong><?= htmlspecialchars((string) ($currentUser['firstname'] ?? '') . ' ' . (string) ($currentUser['lastname'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong>
+        (<?= htmlspecialchars((string) ($currentUser['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?> —
+        <?= htmlspecialchars((string) ($currentUser['role'] ?? 'user'), ENT_QUOTES, 'UTF-8') ?>)
+        | <a href="/logout.php">Se déconnecter</a>
+    </p>
+
+    <?php if (empty($tickets)): ?>
+        <p>Aucun ticket enregistré pour le moment.</p>
+    <?php else: ?>
+        <table border="1" cellpadding="6" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Titre</th>
+                    <th>Statut</th>
+                    <th>Priorité</th>
+                    <th>Auteur (user_id)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($tickets as $ticket): ?>
+                    <tr>
+                        <td><?= htmlspecialchars((string) $ticket['id'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string) $ticket['title'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string) $ticket['status'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string) $ticket['priority'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string) $ticket['user_id'], ENT_QUOTES, 'UTF-8') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</body>
+</html>
