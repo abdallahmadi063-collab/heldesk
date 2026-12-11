@@ -4,7 +4,7 @@
 
 Projet PHP orienté objet réalisé dans le cadre du TP Helpdesk.
 
-Cette version met en place la persistance en base de données relationnelle (MySQL / `InnoDB` via PDO), l'authentification par session et la sécurisation des formulaires et des accès selon une architecture en couches :
+Cette version met en place la persistance en base de données relationnelle (MySQL / InnoDB via PDO), l'authentification par session et la sécurisation des formulaires et des accès selon une architecture en couches :
 
 - Database
 - Entities
@@ -13,40 +13,65 @@ Cette version met en place la persistance en base de données relationnelle (MyS
 - Controllers
 - Security
 
+---
+
 ## Fonctionnalités
 
-- Authentification utilisateur (`UserRepository`, `AuthService`, `AuthController`) et vérification des mots de passe avec `password_verify()`
-- Régénération de l'identifiant de session après connexion (`session_regenerate_id(true)`), protection des pages privées et déconnexion complète
-- Requêtes SQL préparées (`prepare()` / `execute()`) et intégrité référentielle (`InnoDB` et clé étrangère `tickets.user_id`)
-- Validation des données côté serveur et restriction des méthodes HTTP (`POST` pour les actions modifiant l'état)
-- Protection CSRF des formulaires (`random_bytes(32)` / `bin2hex()` et `hash_equals()`, rejet `403` si invalide)
-- Échappement des données affichées en HTML avec `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` contre les failles XSS
-- Contrôle des droits d'accès sur les tickets (connexion obligatoire, existence du ticket, propriétaire ou rôle autorisé)
-```[cite: 1, 2, 3, 4]
+- Authentification utilisateur (`UserRepository`, `AuthService`, `AuthController`)
+- Vérification des mots de passe avec `password_verify()`
+- Régénération de l'identifiant de session après connexion (`session_regenerate_id(true)`)
+- Protection des pages privées et déconnexion complète
+- Requêtes SQL préparées (`prepare()` / `execute()`)
+- Intégrité référentielle avec MySQL InnoDB et clé étrangère
+- Validation des données côté serveur
+- Restriction des méthodes HTTP (`POST` pour les actions sensibles)
+- Protection CSRF (`random_bytes()`, `bin2hex()`, `hash_equals()`)
+- Protection XSS via `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`
+- Contrôle des autorisations utilisateurs sur les tickets
+
+---
 
 ## Prérequis techniques
 
-- PHP 8.x avec extensions `pdo`, `pdo_mysql`, `session` et `mbstring`
-- MySQL / MariaDB (moteur `InnoDB`)
+- PHP 8.x
+- Extension PDO
+- Extension PDO MySQL
+- Extension Session
+- Extension mbstring
+- MySQL / MariaDB (InnoDB)
 - Serveur web ou serveur intégré PHP
-- Fichier `.env` configuré à la racine du projet
+- Fichier `.env` correctement configuré
+
+---
 
 ## Étapes d'installation
 
-1. Cloner le dépôt et se placer à la racine du projet :
+### 1. Cloner le projet
 
 ```bash
 git clone <url-du-depot>
 cd <nom-du-dossier-projet>
+```
 
-## Configuration de la base de données
+### 2. Configuration de la base de données
 
-1. Créer la base de données et les tables `users` et `tickets` avec le moteur `InnoDB` et une clé étrangère sur `tickets.user_id` référençant `users.id` :
+Créer la base de données :
 
 ```sql
-CREATE DATABASE IF NOT EXISTS helpdesk CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE helpdesk;
+CREATE DATABASE IF NOT EXISTS helpdesk
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+```
 
+Sélectionner la base :
+
+```sql
+USE helpdesk;
+```
+
+Créer la table utilisateurs :
+
+```sql
 CREATE TABLE IF NOT EXISTS users (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     firstname VARCHAR(100) NOT NULL,
@@ -54,8 +79,14 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(190) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'user'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+```
 
+Créer la table tickets :
+
+```sql
 CREATE TABLE IF NOT EXISTS tickets (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
@@ -64,20 +95,42 @@ CREATE TABLE IF NOT EXISTS tickets (
     priority VARCHAR(50) NOT NULL DEFAULT 'normal',
     user_id INT UNSIGNED NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_tickets_user FOREIGN KEY (user_id) REFERENCES users(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    CONSTRAINT fk_tickets_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
 ```
 
-2. Générer un hash de mot de passe avec `password_hash()` et insérer un utilisateur de test :
+### 3. Insérer un utilisateur de test
+
+Générer un mot de passe hashé :
 
 ```bash
-php -r 'echo password_hash("MotDePasseTest123!", PASSWORD_DEFAULT) . PHP_EOL;'
+php -r "echo password_hash('MotDePasseTest123!', PASSWORD_DEFAULT) . PHP_EOL;"
 ```
 
+Insérer un utilisateur :
+
 ```sql
-INSERT INTO users (firstname, lastname, email, password, role)
-VALUES ('Alice', 'Martin', 'alice@example.com', '<HASH_GENERE>', 'user');
+INSERT INTO users (
+    firstname,
+    lastname,
+    email,
+    password,
+    role
+)
+VALUES (
+    'Alice',
+    'Martin',
+    'alice@example.com',
+    '<HASH_GENERE>',
+    'user'
+);
 ```
+
+---
 
 ## Lancer le projet
 
@@ -85,23 +138,42 @@ Depuis la racine du projet :
 
 ```bash
 php -S 127.0.0.1:8000 -t public
+```
 
-## Informations utiles pour tester l'application
+Puis ouvrir :
 
-### Authentification et session
-- Connexion avec un e-mail et un mot de passe valides
-- Connexion avec un e-mail inconnu
-- Connexion avec un mauvais mot de passe
-- Accès à une page privée sans session (redirection vers `/login.php`)
-- Accès à une page privée après connexion
-- Déconnexion puis nouvelle tentative d'accès à une page privée
-- Vérification des données stockées dans `$_SESSION['user']` (`id`, `firstname`, `lastname`, `email`, `role`)
+```text
+http://127.0.0.1:8000
+```
 
-### Sécurité des formulaires, SQL, XSS et droits
-- Envoyer une valeur contenant une apostrophe dans un titre
-- Tenter d'injecter une expression SQL dans un champ
-- Soumettre un formulaire sans jeton CSRF (rejet `403`)
-- Soumettre un formulaire avec un jeton CSRF incorrect (rejet `403`)
-- Afficher un titre contenant des balises HTML (échappement XSS via `htmlspecialchars`)
-- Tenter d'accéder au ticket d'un autre utilisateur sans autorisation
-- Tenter une modification sans être connecté
+---
+
+## Tests réalisés
+
+### Authentification
+
+- Connexion avec des identifiants valides
+- Connexion avec un e-mail inexistant
+- Connexion avec un mot de passe incorrect
+- Vérification du contenu de `$_SESSION`
+
+### Sécurité
+
+- Vérification des requêtes préparées SQL
+- Test de protection CSRF
+- Test de protection XSS
+- Vérification du contrôle d'accès aux tickets
+- Refus des modifications sans authentification
+
+### Base de données
+
+- Création des tables `users` et `tickets`
+- Vérification des clés primaires
+- Vérification de l'unicité des e-mails
+- Vérification de la relation entre `tickets.user_id` et `users.id`
+
+---
+
+## Auteur
+
+Abdallah Madi
