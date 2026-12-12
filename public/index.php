@@ -44,7 +44,10 @@ $currentUser = $_SESSION['user'];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Accueil — Helpdesk</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+    >  
+    <title>Accueil — Helpdesk</title>    
 </head>
 <body>
     <h1>Helpdesk — Tickets</h1>
@@ -75,8 +78,16 @@ $currentUser = $_SESSION['user'];
                     <tr>
                         <td><?= htmlspecialchars((string) $ticket['id'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars((string) $ticket['title'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars((string) $ticket['status'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars((string) $ticket['priority'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td>
+                            <span class="badge text-bg-success">
+                                <?= htmlspecialchars((string) $ticket['status'], ENT_QUOTES, 'UTF-8') ?>
+                            </span>
+                        </td>        
+                        <td>
+                            <span class="badge text-bg-success">
+                                <?= htmlspecialchars((string) $ticket['status'], ENT_QUOTES, 'UTF-8') ?>
+                            </span>
+                        </td>    
                         <td><?= htmlspecialchars((string) $ticket['user_id'], ENT_QUOTES, 'UTF-8') ?></td>
                     </tr>
                 <?php endforeach; ?>
